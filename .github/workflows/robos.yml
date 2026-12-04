@@ -1,0 +1,144 @@
+name: robos
+
+# Repositório público = minutos do GitHub Actions grátis e sem limite.
+# Nada de dado aqui: o código e os dados vêm do repositório privado (token só de leitura),
+# e cada passo esconde a saída do robô. Só aparece "ok" ou a linha do erro com os números trocados por #.
+on:
+  schedule:
+    - cron: "43 * * * *"   # reserva; o disparo pontual vem do pg_cron do Supabase
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: robos
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      HUBLA_API_TOKEN: ${{ secrets.HUBLA_API_TOKEN }}
+      META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+      VK_CLIENT_ID: ${{ secrets.VK_CLIENT_ID }}
+      VK_CLIENT_SECRET: ${{ secrets.VK_CLIENT_SECRET }}
+      GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+      SENDFLOW_API_KEY: ${{ secrets.SENDFLOW_API_KEY }}
+      SENDFLOW_API_KEY_ESCRITA: ${{ secrets.SENDFLOW_API_KEY_ESCRITA }}
+      CLARITY_API_TOKEN_BLACK: ${{ secrets.CLARITY_API_TOKEN_BLACK }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      GURU_TOKEN: ${{ secrets.GURU_TOKEN }}
+      CLINT_API_TOKEN: ${{ secrets.CLINT_API_TOKEN }}
+      GOOGLE_ADS_DEVELOPER_TOKEN: ${{ secrets.GOOGLE_ADS_DEVELOPER_TOKEN }}
+      GOOGLE_ADS_CLIENT_ID: ${{ secrets.GOOGLE_ADS_CLIENT_ID }}
+      GOOGLE_ADS_CLIENT_SECRET: ${{ secrets.GOOGLE_ADS_CLIENT_SECRET }}
+      GOOGLE_ADS_REFRESH_TOKEN: ${{ secrets.GOOGLE_ADS_REFRESH_TOKEN }}
+    defaults:
+      run:
+        working-directory: dash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: iaelainneourives/dashboard-elainne
+          token: ${{ secrets.DASH_LEITURA_TOKEN }}
+          path: dash
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: dash/package-lock.json
+      - run: npm ci --ignore-scripts --silent > /dev/null 2>&1
+      - name: preparar o silenciador
+        run: |
+          cat > /tmp/robo.sh <<'SH'
+          #!/bin/bash
+          nome=$1; shift
+          if node "coletores/$nome.mjs" "$@" > /tmp/saida.log 2>&1; then echo "ok"; exit 0; fi
+          echo "erro em $nome:"
+          grep -E "✗|❌|Error|error|falta|limit" /tmp/saida.log | tail -3 | sed -E 's/[0-9]/#/g' | cut -c1-200
+          exit 1
+          SH
+          chmod +x /tmp/robo.sh
+      - name: vk-frentes
+        continue-on-error: true
+        run: /tmp/robo.sh vk-frentes
+      - name: vk-metricas
+        continue-on-error: true
+        run: /tmp/robo.sh vk-metricas
+      - name: vk-testes
+        continue-on-error: true
+        run: /tmp/robo.sh vk-testes
+      - name: vk-criativos
+        continue-on-error: true
+        run: /tmp/robo.sh vk-criativos
+      - name: vk-vendas
+        continue-on-error: true
+        run: /tmp/robo.sh vk-vendas
+      - name: vk-debriefing
+        continue-on-error: true
+        run: /tmp/robo.sh vk-debriefing
+      - name: vk-perpetuo
+        continue-on-error: true
+        timeout-minutes: 12
+        run: /tmp/robo.sh vk-perpetuo --dias 3
+      - name: vk-rastreamento
+        continue-on-error: true
+        run: /tmp/robo.sh vk-rastreamento
+      - name: pesquisa-leadscore
+        continue-on-error: true
+        run: /tmp/robo.sh pesquisa-leadscore
+      - name: api-disparos
+        continue-on-error: true
+        run: /tmp/robo.sh api-disparos
+      - name: custos-operacao
+        continue-on-error: true
+        run: /tmp/robo.sh custos-operacao
+      - name: carrinho-origem
+        continue-on-error: true
+        run: /tmp/robo.sh carrinho-origem
+      - name: visao-geral
+        continue-on-error: true
+        run: /tmp/robo.sh visao-geral
+      - name: gemini-tarefas
+        continue-on-error: true
+        run: /tmp/robo.sh gemini-tarefas
+      - name: hubla
+        continue-on-error: true
+        run: /tmp/robo.sh hubla --dias 3
+      - name: meta
+        continue-on-error: true
+        run: /tmp/robo.sh meta --dias 7
+      - name: meta-corredor
+        continue-on-error: true
+        run: /tmp/robo.sh meta-corredor
+      - name: distribuicao
+        continue-on-error: true
+        run: /tmp/robo.sh distribuicao
+      - name: distribuicao-youtube
+        continue-on-error: true
+        run: /tmp/robo.sh distribuicao-youtube
+      - name: direto-wpp
+        continue-on-error: true
+        run: /tmp/robo.sh direto-wpp
+      - name: lancamento-vendas
+        continue-on-error: true
+        run: /tmp/robo.sh lancamento-vendas
+      - name: clint-comercial
+        continue-on-error: true
+        timeout-minutes: 9
+        env:
+          CLINT_ORCAMENTO_MIN: "6"
+        run: /tmp/robo.sh clint-comercial
+      - name: black-comparativo
+        continue-on-error: true
+        run: /tmp/robo.sh black-comparativo
+      - name: youtube-live
+        continue-on-error: true
+        run: /tmp/robo.sh youtube-live
