@@ -139,6 +139,9 @@ jobs:
       - name: black-comparativo
         continue-on-error: true
         run: /tmp/robo.sh black-comparativo
+      - name: comparativo-anos
+        continue-on-error: true
+        run: /tmp/robo.sh comparativo-anos
       - name: youtube-live
         continue-on-error: true
         run: /tmp/robo.sh youtube-live
